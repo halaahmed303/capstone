@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مراقبة الحضانة - NICU</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 24px;
+      color: #1f2937;
+    }
+    h1 {
+      margin-bottom: 20px;
+      font-size: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      max-width: 900px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .label {
+      font-size: 14px;
+      color: #6b7280;
+      margin-bottom: 8px;
+    }
+    .value {
+      font-size: 28px;
+      font-weight: bold;
+    }
+    .meta {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <h1>لوحة متابعة الحضانة (NICU)</h1>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">درجة الحرارة</div>
+      <div class="value" id="temp">--</div>
+    </div>
+    <div class="card">
+      <div class="label">الرطوبة</div>
+      <div class="value" id="humidity">--</div>
+    </div>
+    <div class="card">
+      <div class="label">نبضات القلب</div>
+      <div class="value" id="heart_rate">--</div>
+    </div>
+    <div class="card">
+      <div class="label">حالة البكاء</div>
+      <div class="value" id="cry_status">--</div>
+    </div>
+  </div>
+
+  <div class="meta" id="last_update">جاري تحميل البيانات...</div>
+
+  <script>
+    const DB_URL = "https://nicu-3c4f2-default-rtdb.firebaseio.com/incubator_data.json";
+
+    async function fetchData() {
+      try {
+        const res = await fetch(DB_URL, { cache: "no-store" });
+        const data = await res.json();
+
+        if (!data) {
+          document.getElementById("last_update").textContent = "لا توجد بيانات بعد في قاعدة البيانات.";
+          return;
+        }
+
+        document.getElementById("temp").textContent = data.temp !== undefined ? `${data.temp} °C` : "--";
+        document.getElementById("humidity").textContent = data.humidity !== undefined ? `${data.humidity} %` : "--";
+        document.getElementById("heart_rate").textContent = data.heart_rate !== undefined ? `${data.heart_rate} bpm` : "--";
+        document.getElementById("cry_status").textContent = data.cry_status ?? "--";
+
+        if (data.timestamp) {
+          const dt = new Date(data.timestamp * 1000);
+          document.getElementById("last_update").textContent = `آخر تحديث: ${dt.toLocaleTimeString("ar-EG")}`;
+        }
+      } catch (err) {
+        document.getElementById("last_update").textContent = "تعذر جلب البيانات من Firebase.";
+        console.error(err);
+      }
+    }
+
+    fetchData();
+    setInterval(fetchData, 2000);
+  </script>
+</body>
+</html>
